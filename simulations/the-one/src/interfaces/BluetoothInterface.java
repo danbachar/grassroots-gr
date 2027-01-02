@@ -178,7 +178,7 @@ public class BluetoothInterface extends NetworkInterface {
             return 0;
         }
 
-        return (int) Math.floor(BluetoothLEBitrateCalculator.getBitrateBps(distance));
+        return (int) Math.floor(BluetoothLEBitrateCalculator.getBitrateBps(distance) / 8.0);
     }
 
     public int getMaxDegree() {

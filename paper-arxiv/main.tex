@@ -1,0 +1,296 @@
+\documentclass[conference, 10pt, anonymous, review=true]{IEEEtran}
+
+% \IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{mathrsfs}
+\usepackage{url}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Measuring Resilience in Unstructured Local Peer-to-Peer Networks}
+
+\author{\IEEEauthorblockN{Dan Bachar}
+\IEEEauthorblockA{\textit{Technical University of Munich} \\
+Munich, Germany \\
+dan.bachar@tum.de}
+\and
+\IEEEauthorblockN{David Guzman}
+\IEEEauthorblockA{\textit{Technical University of Munich} \\
+Munich, Germany \\
+guzm@in.tum.de}
+}
+
+\maketitle
+\section*{Abstract}\label{sect:abstract}
+
+Recent crises, natural disasters, and large-scale protests have highlighted the significant reliance of people on online social networks and instant messaging platforms for communication. During crises, consolidated communication systems can become strained, partially or wholly destroyed, censored, or otherwise monitored. Permissionless distributed overlays are alternatives to consolidated communication realizations. System designers consider these overlays to be more resilient, since they distribute power and content control among many equal peers. Contrary to their intended purpose, these overlays are commonly concentrated or clustered, for example, in public spaces or in hyperscaler networks. This concentration challenges the resilience assessment of such networks. Therefore, we evaluate resilience metrics for these unstructured p2p networks. We provide empirical insights based on a standard local area protocol. Then, we parametrize simulations of this protocol to demonstrate a finer granularity for measuring the resilience offered by the Gini coefficient.
+
+\section{Introduction}\label{sect:introduction}
+%What: Decentralization
+Decentralization is defined at different layers of a system as a further degree of distribution~\cite{Baran1962, draft-nottingham-centralization-14}. Decentralization permits systems to place functionalities in a way that avoids complete reliance upon a single point of control, observation, capture, or extraction~\cite{draft-nottingham-centralization-14, draft-mcfadden-consolidation-03}. The Internet was initially planned as decentralized system: this approach enabled its rapid growth and adoption, thanks to the autonomous nature of its functionalities and its layered architecture~\cite{Handley2006}.
+Current examples of decentralized realizations include filesystems~\cite{Trautwein2022}, routing systems~\cite{Bless2022}, permissionless distributed consensus systems~\cite{Nakamoto2008, Wood2014, Dimitri2022}, decentralized social networks~\cite{Raman2019,Balduf2024}, among others.
+
+%How: Decentralization
+Distributed systems relax their permissioned nature to permit an open participation scheme~\cite{Guzman2024-ICBC}, by easing the trust assumption for peers to sign-in, but forgo permissioned authorization: this relaxed trust level still requires authentication, but not authorization.
+Any uniquely identified participant may be part of a storage layer~\cite{Trautwein2022}, a routing layer~\cite{Bless2022}, or be a worker as in blockchains~\cite{Guzman2025}, where nodes cross-validate blocks and verify transactions.
+
+% How: concentration in decentralized distributed systems
+Although these systems have achieved decentralization at specific layers, they ultimately became concentrated.
+The storage layer in~\cite{Trautwein2022}, for example, provides a global-scale, decentralized filesystem; however, empirical observations have identified that this layer is clustered in hyperscaler networks~\cite{Balduf2023}.
+This clusterization has also been observed in permissionless consensus systems such as Ethereum~\cite{Guzman2024-ICBC, Lee2020, Kim2018}, Bitcoin~\cite{Grundmann2022}, and the XRP Ledger~\cite{Tumas2023}.
+
+% What: P2P overlay
+Local area peer-to-peer (P2P) networks offer an alternative to the concentrated dependence of current Internet-scale realizations.
+Unlike Internet-scale P2P overlays~\cite{Guzman2022,Guzman2024-DIN}, local area overlays aim to establish and maintain communication relations among peers within short ranges.
+These relations are also permissionless. Examples of these overlays include messaging platforms, such as the ones in~\cite{Inyangson2025,Dorsey2025,Briar2018,Legendre2011}.
+
+% HOW: P2P OVerlay
+A common realization for these local-area P2P overlays is the unstructured overlay.
+Unstructured overlays avoid complexity when building and maintaining relations to optimize local resources~\cite{Leit2012}, which may include memory or storage.
+Peers may establish and maintain relations through simple mechanisms such as the random selection of remote peers~\cite{Maymounkov2002}, or more complex mechanisms, such as connecting to a minimum number of well-connected hyperpeers~\cite{Ripeanu2001}.
+
+% WHAT: mechanisms and protocols HOW paragraph added to talk about how we chose the protocol
+Key mechanisms to realize these P2P overlays include low-energy protocols and randomized algorithms.
+WiFi Direct~\cite{WiFi-Direct-Spec} and Bluetooth Low Energy (BLE)~\cite{BT-Spec}, among other protocols, permit short-range wireless link establishment and maintenance through a publisher-subscriber protocol.
+These protocols offer different tradeoffs of hardware device adoption, link speed, range, and power consumption~\cite{Friedman2013}.
+Mechanisms for this establishment and maintenance are the replenishment of relations to offer privacy~\cite{Inyangson2025} and peer randomization to cope with the \textit{resilience} of the P2P network~\cite{Legendre2011}.
+Randomized algorithms are easy to deploy. In these algorithms, standard system parameters, such as peer degree or reachability timeouts~\cite{Guzman2022}, are fixed. These parameters are fixed to ensure connectivity and prevent network partition, thereby ensuring resilient communication.
+However, these approaches are communication-intensive~\cite{Guzman2024-DIN}, and their resilience is assumed from empirical insights~\cite{Balduf2023}.
+
+% HOW: which mechanisms and P2P protocols?
+Focusing on providing resilient critical communication in disaster zones, we evaluate communication clusters established by a protocol that is widely supported by most devices: BLE.
+Thus, our contribution is a comparative analysis of resilience metrics. Empirical insights from current low-energy implementations of the BLE protocol derive key communication indicators.
+With these indicators, we then parametrize simulations to support this analysis for key metrics, such as the $L_0$ norm~\cite{Hurley2008}, $\mathscr{S}$ Score~\cite{Habib2025}, and Gini coefficient~\cite{Hurley2008}.
+
+For this, we describe state-of-the-art metrics derived from communication sparsity for capturing the resilience in Section~\ref{sect:metrics}.
+Then, Section~\ref{sect:empirics} details the BLE protocol and the experiments to collect empirical data.
+These measurements capture the stochastics of the BLE signal propagation over different distances.
+With these insights, we parametrize simulations of unstructured p2p networks in Section~\ref{sect:simulations}.
+We compare measures of resilience~\cite{Hurley2008, Habib2025} based on these empirical insights and simulations in Section~\ref{sect:evaluation}.
+Finally, we discuss these results in Section~\ref{sect:discussion} before concluding in Section~\ref{sect:conclusion}.
+
+\section{Metrics}\label{sect:metrics}
+
+In this section, we discuss the state-of-the-art metrics to measure resilience.
+Resilience in our context refers to network survivability under communication issues.
+These communication issues do not include Byzantine behavior~\cite{Castro1999}, which is independent of the communication~\cite{Guzman2024-DIN}. These issues include reachability, bandwidth limitations, and coverage loss.
+
+We introduce metrics of resilience: the $L_0$ norm, the $\mathscr{S}$-Score, and the Gini coefficient, which fulfills sparsity criteria based on the axioms in~\cite{Hurley2008}. We chose Gini since other measures, such as Hoyer, $L_1$ or $L_p$, fail for simple tests in~\cite{Hurley2008}. We adapted these measures to capture resilience based on the peer degree distribution in randomized topologies.
+
+We consider a system of $n$ peers. These $n$ peers are able to establish and maintain relations with the entire system. Thus, the row vector $\mathbf{a}_1 = \left[0, 1,0, \cdots \right]$ for peer $1$ represents an overlay relation from peer $1$ to peer $2$. This vector is of size $n$. Thus, the value $a_1$ captures the peer degree at peer $1$.
+
+The first metric that captures resilience is the \textbf{standard} $L_0$ reference metric. The $L_0$ norm counts the number of non-zero elements in a peer degree vector $\mathbf{a}=\left[a_1,a_2, \cdots, a_n \right]$:
+
+\begin{equation}\label{eq:l0}
+  L_0 = \frac{\sum_{i=1}^n \begin{cases}
+  1 & \text{if $a_i > 0$} \\
+  0 & \text{otherwise}
+  \end{cases}}{n}
+\end{equation}
+
+The metric in~\ref{eq:l0} captures resilience by identifying isolated peers from the peer degree vector.
+
+The second metric used in this paper is the \textbf{Gini coefficient}~\cite{Hurley2008}. This coefficient measures the overall inequality of a distribution, also known as sparsity. It measures when a small number of components hold a large proportion of the overall value. In this work, we interpret this inequality in the context of incident communication relations established by a local peer, as:
+
+\begin{equation}\label{eq:gini_coefficient}
+  G = \frac{\sum_{i=1}^n \sum_{j=1}^n |a_i - a_j|}{2n \sum_{i=1}^n a_i}
+\end{equation}
+
+where $a_i$ is the peer degree at peer $i$, and $n$ is the total number of peers, as before.
+Equation~\ref{eq:gini_coefficient} captures resilience by indicating peers who are unequally connected.
+
+%Lastly, the \textbf{Centralization Score} $\mathscr{S}$ in~\cite{Habib2025}, derived from the Herfindahl-Hirschmann Index (HHI), measures diversity of connectivity from incident communication relations at a peer. The Centralization Score~$\mathscr{S}$ is defined as follows:
+Lastly, the \textbf{Centralization Score} $\mathscr{S}$ (CS) in~\cite{Habib2025} measures diversity of connectivity from incident communication relations at a peer. The CS is defined as follows:
+\begin{equation}\label{eq:s_score}
+  \mathscr{S} = \sum_{i=1}^n {(\frac{a_i}{C})}^2 - \frac{1}{C},  
+\end{equation}
+where $C$ is the total number of edges (i.e., network links), $a_i$ is the degree of node $i$, and $n$ is the total number of nodes.
+In this work, we utilize these sparsity and centralization metrics to assess the resilience of unstructured P2P networks by examining the inequality in the distribution of peer degrees and comparing different network topologies. Topologies with an overall more similar distribution of peer degrees are inherently more resilient.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/centralization_sparse.png}
+  \caption{Star topology with an increasing number of leaves: peer degrees for the largest star (left), Gini coefficient and CS (right)}
+  \label{fig:centralization-sparse}
+\end{figure}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/centralization_redistribution.png}
+  \caption{Gradual redistribution from a star to equal degrees: final values (left), Gini coefficient and CS (right)}
+  \label{fig:centralization-redistribution}
+\end{figure}
+Figures~\ref{fig:centralization-sparse} and~\ref{fig:centralization-redistribution} illustrate how the metrics differ. In a star topology, the CS is $1$ regardless of the number of leaves, while the Gini coefficient increases with every poorly connected peer added. When the degrees are gradually redistributed until all peers are equal, the Gini coefficient reaches $0$, while the CS does not. The Gini coefficient focuses on the overall inequality distribution, whereas the CS focuses on the top dominant values.
+
+\section{Empirical Insights}\label{sect:empirics}
+Let us focus on the empirical insights for the BLE protocol. For this, we outline the BLE protocol, highlighting key messages that establish and maintain the overlay relation. Then, we detail the testbed where we experiment the BLE protocol.
+
+% WHAT: BLE Protocol
+The \textbf{BLE} protocol was introduced with the Bluetooth 4.0 Specification~\cite{BT-Spec}. To establish a link between two nodes, BLE requires a node to advertise its presence and services (the peripheral), and a consumer node which connects to it (the central). BLE ads form the bottleneck of BLE communications, as ads are used to discover and connect to neighbors in local networks. Additionally, BLE supports multiple PHY protocols at the hardware link layer: 1M, 2M, and Coded PHY. Each one of those modes provide for different communication characteristics, offering a tradeoff between throughput, range, and power consumption. The most power-efficient mode of communication at the PHY layer is the 1M PHY, which offers a maximal symbol modulation rate of 1 Mbit/s, at a conservative power consumption~\cite{Friedman2013}.
+
+%WHAT: key messages
+To discover peripheral nodes, the central node scans for advertisements. Advertisements are \textbf{key messages} used to discover peripheral nodes. The peripheral node utilizes an advertisement interval, to advertise itself, supported services, and values. This advertisement interval is configurable and accepts two values, between them the peripheral randomly selects the next timestamp in which an advertisement is sent, and adds to it a random delay to avoid collisions with other devices using the same advertising interval~\cite{BT-Nordic}. In BLE, two types of scanning are possible: passive scanning, where the scanner only listens for ads, and active scanning, where upon receiving an ad, the scanner also sends extended scan requests to the advertiser node for additional data. 
+
+\textbf{Testbed}
+% WHAT: Devices 
+Our testbed consists of a set of Raspberry Pi 3B+ nodes (chip Cypress CYW43455), and external power supplies to ensure stable operation and mobility.
+The Raspberry Pis were flashed with a 64-bit Raspberry Pi OS Lite, with the standard Bluetooth stack installed using BlueZ 5.66.
+
+% HOW: Devices
+During the experiment, one Raspberry Pi node was the transmitter, continuously sending BLE advertisements at an interval of 20ms, to which the protocol adds a random delay of up to 10ms~\cite{BT-Spec}.
+The other node ran a Python script to continuously scan for a window set to one minute, recording advertisements originating from the transmitter. We used passive scanning.
+
+% WHAT: EXPERIMENT % HOW: EXPERIMENT
+To measure the BLE signal coverage stochastics and how the signal propagates in free space, we compared the Received Signal Strength Indicator (RSSI) of BLE advertisements at the receiver node across the transmitter node. The two devices were placed at increasing distances from each other, where the advertiser node was kept static and the receiver node was moved.
+During scanning, the receiver node recorded the RSSI of all ads received from the transmitting node, as well as the transmitting power (tx) and the timestamp at reception.
+Each distance step was repeated twenty times to capture the variance between runs.
+The distances measured were from 0 meters to 10 meters in increments of 5 meters, and then from 10 meters in increments of 10 meters, until no more ads were received for most runs of that distance.
+The experiment was divided to two parts: in the first part, the distance points up to 30 meters were evaluated in an urban backyard; in the second part, the distance points from 40 meters were evaluated in an Olympic athletics field.
+Both parts of the experiment were conducted in an open level environment with minimal surrounding interference, clear direct line of sight between the nodes, and minimal multipath effects.
+
+% WHAT: INSIGHT 1 : RSSI 
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/rssi_cdf.png}
+  \caption{RSSI CDF}
+  \label{fig:rssi-cdf}
+\end{figure}
+The Cumulative Distribution Function (CDF) plot of the RSSI values received at different distances is shown in~\ref{fig:rssi-cdf}.
+The jittery nature of the CDF curves at distances $\geq 40$ meters can be attributed to the lower number of samples collected at those ranges, which leads to a higher variability in the RSSI measurements.
+Table~\ref{tab:rssi-stats} summarizes the measurements: the mean RSSI decreases with distance up to 70 meters. Data used to generate this figure (and others in the paper) is available at~\cite{MyREPO}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{RSSI statistics by distance, over 20 runs each}
+  \label{tab:rssi-stats}
+  \begin{tabular}{rrrrr}
+    \hline
+    Distance & Mean RSSI & Std. dev. & Ads & Runs \\
+    (m) & (dBm) & (dB) & received & with ads \\
+    \hline
+    0  & $-28.03$ & 1.21 & 43,866 & 20 \\
+    1  & $-55.14$ & 4.62 & 38,600 & 20 \\
+    5  & $-74.58$ & 4.77 & 37,130 & 20 \\
+    10 & $-82.47$ & 6.21 & 33,171 & 20 \\
+    20 & $-86.54$ & 5.05 & 34,526 & 20 \\
+    30 & $-87.45$ & 3.55 & 30,863 & 20 \\
+    40 & $-95.21$ & 2.76 & 7,400 & 20 \\
+    50 & $-97.50$ & 2.44 & 1,081 & 20 \\
+    60 & $-98.82$ & 2.10 & 281 & 19 \\
+    70 & $-99.00$ & 3.74 & 3 & 3 \\
+    80 & $-96.33$ & 1.70 & 3 & 2 \\
+    90 & $-98.25$ & 4.23 & 12 & 8 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\columnwidth]{figures/advertisement_success_probability.png}
+  \caption{Advertisement delivery success rate, relative to the ads received at 0 meters (top) and to the ads expected from a mean interval of 25ms (bottom)}
+  \label{fig:ad-success}
+\end{figure}
+Figure~\ref{fig:ad-success} shows the share of advertisements delivered at each distance. At least 70\% of the advertisements received at 0 meters were received at up to 30 meters. This share falls to 16.9\% at 40 meters and below 1\% from 60 meters. At 70 to 90 meters, we received only 18 advertisements in total, which is insufficient to characterize the RSSI at these distances. No advertisements were received beyond 90 meters.
+
+
+% WHAT: INSIGHT 2 : Channel Capacity
+To deduce the theoretical simulated channel capacity, we used the Shannon-Hartley theorem~\cite{Carle2025}, to derive the theoretical maximum channel capacity based on the empirical RSSI values~\ref{fig:rssi-cdf}, in bits per second (bps). The signal strength is represented by the RSSI, while the noise floor is assumed to be -85 dBm. The Shannon-Hartley theorem provides the connection between RSSI to channel capacity: we model the bitrate as dependent on RSSI which is deduced from the link distance, or the distance the message has to travel between the two peers, based on the mean RSSI values presented in~\ref{fig:rssi-cdf}.
+
+\section{Simulations}\label{sect:simulations}
+%WHAT: Simulation experiment
+Using the results of the BLE signal propagation from the testbed, we created simulations for the different communication radii that had delivered messages: in ranges up to 90m.
+We used the ONE simulator~\cite{Ott2009} to simulate an opportunistic exchange of messages between nodes communicating over BLE, using the mean values from the testbed to model the signal path loss with distance, to send messages of 247 bytes, which is the typical BLE MTU size.
+This was done to elicit the effects of the maximum node degree and communication range on timely message delivery.
+
+%HOW : Simulation experiment
+A large 400$\times$400 meter L-shaped building hall was generated, split to a grid of 12 equal-sized cells of 100 $\times$ 100 meters each assigned to a cluster consisting of six hosts, for a total of 72 hosts.
+Each host was placed at random within the cell of its cluster, using a seed derived from the communication range, message size, and run number, so that the topologies are reproducible. Every host generates 20 messages for each of its destinations.
+The simulation was repeated for 25 runs per configuration. A configuration consisted of the communication mode, maximum peer degree, and communication range: in every run, we used either exclusively \textbf{intra-cluster} communication to simulate short-range cluster communication, or \textbf{inter-cluster} communication to simulate long-range communication: In the former, a host generates messages to all other hosts in its cluster, and can only establish links within its cluster, while the latter relaxes those constraints, enabling every host to establish links with all nodes within its range, and generate the same amount of messages to all other hosts in the network.
+The communication range is a configurable parameter which limits the radius of communication of the network interface that each node has: for simplification, a connection between two nodes can be established if they are within the communication radius of each other, have direct line of sight, and connection capacity (max peer degree not reached), and does not churn during a run.
+A simulator run ends when all generated messages are either delivered or discarded. The same exact topology generated for each communication radius was repeated for maximum node degrees between 1-20, each for 25 runs, randomizing the topologies with each run.
+In doing so, this shuffled the location of the hosts and their order for message generation, which we used to prevent bias and create more variance in the message distance traveled.
+\begin{figure}[hbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/range90_maxdeg5_topology_distance_mode1.png}
+  \caption{Topology and distance matrices}
+  \label{fig:topology-matrix-90m-5}
+\end{figure}
+To better understand the topology,~\ref{fig:topology-matrix-90m-5} shows the distance matrix between hosts to the right, supplemented by the topological matrix for inter-cluster communication.
+The topological matrix has a black cell at position $(i, j)$ if host $i$ is connected to host $j$, and the distance matrix has a brighter color at position $(i, j)$ for a higher distance between those hosts.
+% WHAT: Gossiping, epidemic routing, i.e., iterative diffusion \cite{guzman2023}. 
+Using a static movement model, every node remains immobile and attempts to send the same amount of messages to all other nodes in its cluster, or the entire network, depending on the mode.
+To mimic the scenario of message propagation in disaster zones, we used an epidemic router to flood messages across the network.
+% HOW: Gossiping 
+In an epidemic routing scheme, every node sends all messages, including messages it relays, to all of its neighbors, and each neighbor recursively repeats this iterative process until the final destination node for each message is reached.
+This expensive randomized approach to establishing topologies, increases the data plane overhead and message propagation latency~\cite{Guzman2023, Guzman2025}, as nodes need to spread information across random peers to prevent dependence on any single peer~\cite{Maymounkov2002}.
+% WHAT : Parameters from INSIGHT 1
+For the signal path loss model, we used empirical data presented in~\ref{fig:rssi-cdf}, and interpolated for distances between the empirical measurements using the normal logarithmic path loss model laid out in equation 6 of~\cite{Adiyatma2023}. Because of the few samples at longer distances, the model uses the measured mean values only up to 70 meters and extrapolates beyond them.
+The path loss model is defined as follows:
+$$
+RSSI_d (dBm) = A - 10 * \alpha * \log_{10}(\frac{d}{d_0})
+$$
+where $RSSI_d$ is the received signal strength indicator at distance $d$ between source and destination nodes, $d_0$ is the distance at the nearest lower or equal reference point, $A$ is the RSSI at the nearest lower or equal reference distance $d_0$ (as measured by the testbed), and $\alpha$ is the path loss exponent, which we set to $2.271$.
+% First insight: for higher communication range peer degree > 9 is good, for lower range peer degree e.g. <= 5 is good
+% Second insight: Gini is better than S score for detecting centralization, S Score is better for detecting SPOF. Both should be used
+
+\section{Comparison}\label{sect:evaluation}
+
+In this section, we utilize the empirical insights and simulations to evaluate the different topologies based on their resilience metrics. We compare how the $L_0$ norm, the Gini coefficient, and the CS change with the maximum constrained node degree.
+
+\begin{figure*}[tbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/centralization_metrics_vs_max_degree_all_metrics.png}
+  \caption{$L_0$ norm, CS, and Gini coefficient vs. max node degree, for intra-cluster (left) and inter-cluster (right) communication. Lines show the median of 25 runs, shaded areas the interquartile range.}
+  \label{fig:centralization-vs-max-deg}
+\end{figure*}
+
+Figure~\ref{fig:centralization-vs-max-deg} shows the $L_0$ norm in~\ref{eq:l0}, the Gini Coefficient from~\ref{eq:gini_coefficient}, and the CS in~\ref{eq:s_score}. For inter-cluster communication, all metrics correlate with an increase in the maximum constrained node degree. However, the Gini coefficient, being compliant with the criteria in~\cite{Hurley2008}, captures isolated peers and a finer granularity of resilience using the peer degree. This property may guide peer selection algorithms with small peer degrees, thus departing from the standard design approach that only ensures a likelihood of avoiding network partition and causes communication waste, as shown in~\cite{Guzman2024-DIN}.
+Additionally, the figure highlights that increasing the maximum constrained peer degree increases the inequality and centralization of the resulting topology, as measured by both the Gini coefficient and the CS.
+This effect is more pronounced in higher communication ranges, as the communication ranges up to 70m stagnate for both metrics, around the maximum allowed peer degree of $10$.
+
+The $L_0$ norm stops changing at a maximum peer degree of $5$ or less for all ranges. For ranges of 60m and above, its median reaches $1$, as no peer is isolated, and it cannot distinguish these topologies any further. The Gini coefficient still does: at 90m, it increases from $0.05$ to $0.18$ while the $L_0$ norm remains at $1$.
+
+For intra-cluster communication, a peer can connect to at most five others, so all metrics are constant from a maximum peer degree of $5$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/latency_vs_centralization_inter_all_dist.png}
+  \caption{Latency vs. Centralization - inter-cluster communication}
+  \label{fig:latency-vs-centralization}
+\end{figure}
+Figure~\ref{fig:latency-vs-centralization} shows how centralization correlates with mean message delivery latency. The latency values may stem from a simulator version that overestimated the link speed by a factor of eight, and should be interpreted with caution; the resilience metrics are not affected. The Gini coefficient is sensitive to the overall distribution of peer degrees, and the $\mathscr{S}$-Score is more sensitive to extreme values: the Gini coefficient ranges from about 0.1, until almost 1.0 (at the extreme right). It implies that the Gini coefficient is able to capture variance in peer degree. In comparison, the bottom $\mathscr{S}$-Score saturates very quickly, offering a breadth of less than $0.1$ of variance for most radii.
+The figure captures a clear relationship for most communication radii, depicting an increase in the end-to-end message latency. The exception lies with the 90m communication radius, which exhibits a negative correlation between centralization and latency: the latency decreases with an increase in centralization. We attribute this to the fact that peers in this communication radius were able to establish direct links with their intended recipients, which reduces the amount of hops required to deliver a message.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/lat_degree_inter_cluster_90.png}
+  \caption{Latency vs. max node degree at 90m - inter-cluster communication, for short ($\leq 120$m), medium (120--220m), and long ($> 220$m) message distances}
+  \label{fig:latency-vs-maxdeg-90}
+\end{figure}
+Figure~\ref{fig:latency-vs-maxdeg-90} details the 90m communication radius by message distance. The median latency increases for all distances when the maximum peer degree increases from two to three, and decreases for higher peer degrees.
+
+\section{Discussion}\label{sect:discussion}
+
+Our work builds on the continued trend in recent years that has seen the decentralization of systems. These designs take approaches for deploying overlays at scale based on heuristics, e.g., incoming and outgoing degree~\cite{Buterin2013,Guzman2023}, derived from observed performance at deployment stages. We depart from these heuristics to propose a metric that enables the formulation of an optimization problem for the overlay design. This problem may take into account latency, communication cost and network partition, a step towards the latency-throughput paradox and the topology awareness gap, as expressed in~\cite{Huang2021,Huang2025}.
+
+%WHAT; impact on gossiping design
+Our study shows, that using flooding and gossip to disseminate information without consideration of the peer degree, can lead to a very high message bloat, that causes communication bottlenecks and reduced resilience, as nodes with a high peer degree become quickly overwhelmed with messages to process. Communication-intensive algorithms are characterized by a high messaging overhead. Their cost should be considered when designing unstructured p2p overlays, as they can quickly saturate the BLE links' limited channel capacity. We propose to use the Gini coefficient to design peer selection algorithms that limit the peer degree, while ensuring connectivity and resilience, and avoiding SPOFs using the CS.  Both metrics are usable, albeit for different goals: the Gini coefficient is more appropriate to measure resilience as quantified by an even distribution of peer degrees, while the CS is more appropriate to detect SPOFs. Ultimately, we did not present the $L_p$ norms because they do not satisfy all of the sparsity criteria in~\cite{Hurley2008}.
+
+\section{Conclusion}\label{sect:conclusion}
+
+We provided empirical insights for simulating a commonly deployed protocol that enables the construction of local overlays. With these insights, we measure and compare resilience metrics for a BLE-based P2P overlay. We did so to demonstrate a finer-grained metric. This is a step towards designing decentralized systems that can account for the latency-throughput paradox and the topology awareness gap. 
+
+% \bibliographystyle{ACM-Reference-Format}
+\bibliographystyle{IEEEtran.bst}
+\bibliography{references}
+
+\end{document}
+\endinput
